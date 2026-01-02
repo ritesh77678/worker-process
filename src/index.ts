@@ -48,10 +48,9 @@ async function startWorker() {
                 const rawData = fields[1];
                 if (!rawData) continue;
                 const data = JSON.parse(rawData);
-                console.log("data", data.snapShort)
 
                 try {
-                    await saveContentVersion(data.id, data.snapShort, data.message, data.contentId);
+                    await saveContentVersion(data.id, data.snapShot, data.message, data.contentId, data.nodeId, data.documentVersionId);
 
                     // ACK first
                     await redis.xack(STREAM, GROUP, id);

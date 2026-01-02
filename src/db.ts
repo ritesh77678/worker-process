@@ -5,22 +5,31 @@ export async function saveContentVersion(
   snapShort: any,
   message: string,
   contentId: string,
+  nodeId: string,
+  documentVersionId: string
 ) {
   const client = await pool.connect();
 
   try {
-    await client.query('BEGIN');
+    await client.query("BEGIN");
 
-    // 1️⃣ Insert new version
     await client.query(
       `
-      INSERT INTO content_version (id, "snapShort", message, "contentId")
+      INSERT INTO content_version (id, "snapShot", message, "contentId")
       VALUES ($1, $2, $3, $4)
       `,
       [id, JSON.stringify(snapShort), message, contentId]
     );
 
-    // 2️⃣ Delete old versions (keep latest 5)
+    await client.query(
+      `
+      UPDATE document_version_nodes
+      SET "content" = $1
+      WHERE "nodeId" = $2 and "documentVersionId" = $3
+      `,
+      [JSON.stringify(snapShort), nodeId, documentVersionId]
+    );
+
     await client.query(
       `
       DELETE FROM content_version
@@ -36,9 +45,9 @@ export async function saveContentVersion(
       [contentId]
     );
 
-    await client.query('COMMIT');
+    await client.query("COMMIT");
   } catch (err) {
-    await client.query('ROLLBACK');
+    await client.query("ROLLBACK");
     throw err;
   } finally {
     client.release();
